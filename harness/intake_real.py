@@ -103,6 +103,14 @@ def main():
     names = [n for n in names if n and not n.startswith("#")]
 
     rows = read_messages(a.file) if a.kind == "messages" else read_notes(a.file)
+    # The templates in data/private/ ship with example lines; never write those as real data.
+    examples = {"dinner w <NAME> fri at 7?", "Title of your first note (delete these example notes)", "Second note title"}
+    left = [r for r in rows if (r.get("message") or r.get("title")) in examples]
+    if left:
+        raise SystemExit(f"NOT WRITTEN: {len(left)} example line(s) from the template are still in {a.file}. "
+                         "Delete them and paste your own messages or notes.")
+    if not rows:
+        raise SystemExit(f"NOT WRITTEN: no messages or notes found in {a.file}.")
     bad, warn = [], []
     for i, r in enumerate(rows, 1):
         text = r["message"] if a.kind == "messages" else r["title"] + "\n" + r["body"]
