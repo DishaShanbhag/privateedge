@@ -47,9 +47,9 @@ Every change to prompts, schema, conventions or thresholds, with date, reason an
 
 ## Freeze
 
-- Date: _not yet frozen_. Planned 2026-11-20; moved, because the test set is still being labelled. The team sets the date once every test label is checked (proposed 28 Nov, test run 29 Nov, report 3 Dec).
-- Test-set SHA-256: _see `data/test/TESTSET_SHA256`_ (`eval/hash_testset.py`)
-- Git tag: `freeze-<date>` on the commit that records the hash
+- Date: **2026-11-29** (planned 2026-11-20; moved while the test set was labelled). PR #17, merge commit `0de8985`.
+- Test-set SHA-256: `f6c8e4d049af896ba227804ec625094f4b97ce12836a9a341aabdc5dfba317f9` (`data/test/TESTSET_SHA256`, checked with `eval/hash_testset.py`)
+- Git tag: `freeze-2026-11-29` on `0de8985`, the merge commit that records the hash
 
 What is frozen at the tag, and may not change after it (any later change is reported as post-freeze):
 - Prompts: `prompts/calendar_v0.txt` (v1 was tested and rejected, 2026-11-27), `prompts/notes_v0.txt`. Grammars: `schemas/calendar.gbnf`, `schemas/notes.gbnf`.
