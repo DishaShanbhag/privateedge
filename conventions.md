@@ -1,6 +1,6 @@
 # Conventions
 
-Shared by the system and the graders. Any change goes in `CHANGELOG.md` and is allowed only before the Nov 20 freeze.
+Shared by the system and the graders. Any change goes in `CHANGELOG.md` and was allowed only before the test-set freeze on 2026-11-29 (`data/test/TESTSET_SHA256`). The test labels follow this text.
 
 ## Reference time
 
