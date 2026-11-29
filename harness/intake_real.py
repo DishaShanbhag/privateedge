@@ -97,17 +97,29 @@ def main():
     ap.add_argument("file")
     ap.add_argument("--who", required=True, help="your initials, used in item IDs (e.g. ds)")
     ap.add_argument("--names", help="file with real names to catch, one per line")
+    ap.add_argument("--fakes", help="file with values you made up on purpose (a fake phone number or address that "
+                                    "replaces a real one), one per line; these are not flagged")
     ap.add_argument("--out-dir", default=str(ROOT / "data" / "private"))
     a = ap.parse_args()
     names = [n.strip() for n in open(a.names, encoding="utf-8")] if a.names else []
     names = [n for n in names if n and not n.startswith("#")]
+    fakes = [f.strip() for f in open(a.fakes, encoding="utf-8")] if a.fakes else []
+    fakes = [f for f in fakes if f and not f.startswith("#")]
 
     rows = read_messages(a.file) if a.kind == "messages" else read_notes(a.file)
+    # The templates in data/private/ ship with example lines; never write those as real data.
+    examples = {"dinner w <NAME> fri at 7?", "Title of your first note (delete these example notes)", "Second note title"}
+    left = [r for r in rows if (r.get("message") or r.get("title")) in examples]
+    if left:
+        raise SystemExit(f"NOT WRITTEN: {len(left)} example line(s) from the template are still in {a.file}. "
+                         "Delete them and paste your own messages or notes.")
+    if not rows:
+        raise SystemExit(f"NOT WRITTEN: no messages or notes found in {a.file}.")
     bad, warn = [], []
     for i, r in enumerate(rows, 1):
         text = r["message"] if a.kind == "messages" else r["title"] + "\n" + r["body"]
         where = f"line {r['line']}" if a.kind == "messages" else f"note {i} ({r['title'][:30]!r})"
-        bad += [f"{where}: {p}" for p in problems(text, names)]
+        bad += [f"{where}: {p}" for p in problems(text, names) if not any(f in p for f in fakes)]
         warn += [f"{where}: {w!r}" for w in maybe_names(text)]
     if warn:
         print(f"Check these capitalised words: are any real names? ({len(warn)})")
