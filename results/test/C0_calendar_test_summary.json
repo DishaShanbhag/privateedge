@@ -1,0 +1,52 @@
+{
+ "config": "C0",
+ "files": [
+  "calendar_test.jsonl",
+  "calendar_test_batch2.jsonl",
+  "calendar_test_real.jsonl"
+ ],
+ "by_slice": {
+  "all": {
+   "n": 300,
+   "correct": 90,
+   "accuracy": 30.0
+  },
+  "events_reminders": {
+   "n": 212,
+   "correct": 55,
+   "accuracy": 25.9
+  },
+  "real": {
+   "n": 76,
+   "correct": 20,
+   "accuracy": 26.3
+  },
+  "unstated_rule": {
+   "n": 12,
+   "correct": 1,
+   "accuracy": 8.3
+  },
+  "dev_duplicate": {
+   "n": 2,
+   "correct": 1,
+   "accuracy": 50.0
+  },
+  "out_of_scope": {
+   "n": 1,
+   "correct": 0,
+   "accuracy": 0.0
+  },
+  "synthetic": {
+   "n": 224,
+   "correct": 70,
+   "accuracy": 31.2
+  }
+ },
+ "scorer_report": [
+  "Calendar accuracy, all actions:         90/300 = 30.0%",
+  "Calendar accuracy, events and reminders: 55/212 = 25.9%",
+  "Schema-valid outputs: 245/300",
+  "Silent errors (acted and wrong): 144/300",
+  "Verifier: precision n/a, recall n/a  (flagged wrong 0, flagged right 0, missed wrong 0, passed right 0)"
+ ]
+}
