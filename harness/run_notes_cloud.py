@@ -53,7 +53,7 @@ def main():
     write_jsonl(a.out + "_pred.jsonl", preds)
     write_jsonl(a.out + "_trajectory.jsonl", traj)
     cost = sum(t.get("cost_usd") or 0 for t in traj)
-    print(f"Errors: {sum(bool(p.get('error')) for p in preds)}. Format valid: {sum(p['format_ok'] for p in preds)}/60. Cost ${cost:.4f}. "
+    print(f"Errors: {sum(bool(p.get('error')) for p in preds)}. Format valid: {sum(p["format_ok"] for p in preds)}/{len(preds)}. Cost ${cost:.4f}. "
           f"Versions: {sorted({str(t.get('model_version')) for t in traj})}")
 
 
