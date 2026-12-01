@@ -1,0 +1,52 @@
+{
+ "config": "C3_fallback_b0",
+ "files": [
+  "calendar_test.jsonl",
+  "calendar_test_batch2.jsonl",
+  "calendar_test_real.jsonl"
+ ],
+ "by_slice": {
+  "all": {
+   "n": 300,
+   "correct": 229,
+   "accuracy": 76.3
+  },
+  "events_reminders": {
+   "n": 212,
+   "correct": 151,
+   "accuracy": 71.2
+  },
+  "real": {
+   "n": 76,
+   "correct": 50,
+   "accuracy": 65.8
+  },
+  "unstated_rule": {
+   "n": 12,
+   "correct": 5,
+   "accuracy": 41.7
+  },
+  "dev_duplicate": {
+   "n": 2,
+   "correct": 2,
+   "accuracy": 100.0
+  },
+  "out_of_scope": {
+   "n": 1,
+   "correct": 0,
+   "accuracy": 0.0
+  },
+  "synthetic": {
+   "n": 224,
+   "correct": 179,
+   "accuracy": 79.9
+  }
+ },
+ "scorer_report": [
+  "Calendar accuracy, all actions:         229/300 = 76.3%",
+  "Calendar accuracy, events and reminders: 151/212 = 71.2%",
+  "Schema-valid outputs: 297/300",
+  "Silent errors (acted and wrong): 5/300",
+  "Verifier: precision 0.91, recall 0.97  (flagged wrong 144, flagged right 14, missed wrong 4, passed right 74)"
+ ]
+}
