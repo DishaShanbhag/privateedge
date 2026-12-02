@@ -1,0 +1,52 @@
+{
+ "config": "cloud",
+ "files": [
+  "calendar_test.jsonl",
+  "calendar_test_batch2.jsonl",
+  "calendar_test_real.jsonl"
+ ],
+ "by_slice": {
+  "all": {
+   "n": 300,
+   "correct": 286,
+   "accuracy": 95.3
+  },
+  "events_reminders": {
+   "n": 212,
+   "correct": 199,
+   "accuracy": 93.9
+  },
+  "real": {
+   "n": 76,
+   "correct": 70,
+   "accuracy": 92.1
+  },
+  "unstated_rule": {
+   "n": 12,
+   "correct": 10,
+   "accuracy": 83.3
+  },
+  "dev_duplicate": {
+   "n": 2,
+   "correct": 2,
+   "accuracy": 100.0
+  },
+  "out_of_scope": {
+   "n": 1,
+   "correct": 0,
+   "accuracy": 0.0
+  },
+  "synthetic": {
+   "n": 224,
+   "correct": 216,
+   "accuracy": 96.4
+  }
+ },
+ "scorer_report": [
+  "Calendar accuracy, all actions:         286/300 = 95.3%",
+  "Calendar accuracy, events and reminders: 199/212 = 93.9%",
+  "Schema-valid outputs: 300/300",
+  "Silent errors (acted and wrong): 7/300",
+  "Verifier: precision n/a, recall n/a  (flagged wrong 0, flagged right 0, missed wrong 0, passed right 0)"
+ ]
+}
