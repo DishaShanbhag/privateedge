@@ -5,8 +5,8 @@ These runs use the frozen build: `main` at `db9dbf2`, after the test-set freeze 
 | Run | Conditions | Requests |
 |---|---|---|
 | `gate_C2_notes`, `gate_C1_calendar` | A check, not a protocol run: plugged in. | 10 + 10 |
-| `sustained_C1_calendar` | Protocol: restarted, unplugged at 85%, airplane mode, Low Power Mode off, Auto-Brightness off at mid brightness, Auto-Lock never, nominal thermal state at the start. One request every 20 s. | 30 |
-| `stress_C1_calendar` | Protocol as above, starting at 80% in the nominal state. Back-to-back for 600 s, cycling the 60 dev items. | 120 |
+| `sustained_C1_calendar` | Protocol, confirmed by the operator (Yash): restarted, unplugged at 85%, airplane mode, Low Power Mode off, Auto-Brightness off at mid brightness, Auto-Lock never, nominal thermal state at the start. One request every 20 s. | 30 |
+| `stress_C1_calendar` | Protocol as above, confirmed by the operator, after the phone had cooled; starting at 80% in the nominal state. Back-to-back for 600 s, cycling the 60 dev items. | 120 |
 
 **Same output as the Mac.** Raw outputs are identical to the committed Mac runs (`results/C2_notes_dev_*`, `results/C1_calendar_dev_*`) on 20/20 gate items, 30/30 sustained and 120/120 stress. So the dev accuracy measured on the Mac is also the phone's.
 
