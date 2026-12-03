@@ -29,7 +29,7 @@
 \maketitle
 
 \begin{abstract}
-Personal-assistant tasks read private data: messages, notes, calendars. We ask how much quality a 3B-parameter model running entirely on an iPhone loses against a cloud model on two such tasks, and how much of that loss system design can recover. The tasks are \emph{message $\rightarrow$ structured action} (event, reminder, expense, \texttt{none}, or a clarifying question) and \emph{notes question answering} with verbatim citations. We build a ladder of configurations, each adding one component (prompt, grammar-constrained decoding, hybrid retrieval, a code verifier, code-computed values) and evaluate each once on a frozen test set that includes the team's own anonymized messages and notes. On actions, letting code compute every date, time and amount from the words the model cites raises accuracy from 49.0\% to 76.0\% (+27.0 points, 95\% CI [22.0, 32.3]), and the verifier cuts silent errors from 148 to 4--11 of 300. The local system still trails Gemini~3.8~Flash by 19.3 points [14.3, 24.7] on actions and 18.0 points [13.1, 23.2] on blind-graded notes answers, so neither meets our 5-point target. On an iPhone~16~Pro the pipeline runs with outputs identical to the Mac, in 3.0--3.8\,s per answer and about 3.0\,GB of memory.
+Personal-assistant tasks read private data: messages, notes, calendars. We ask how much quality a 3B-parameter model running entirely on an iPhone loses against a cloud model on two such tasks, and how much of that loss system design can recover. The tasks are \emph{message $\rightarrow$ structured action} (event, reminder, expense, \texttt{none}, or a clarifying question) and \emph{notes question answering} with verbatim citations. We build a ladder of configurations, each adding one component (prompt, grammar-constrained decoding, hybrid retrieval, a code verifier, code-computed values) and evaluate each once on a frozen test set that includes 50 of the team's own anonymized messages and two members' own notes. On actions, letting code compute every date, time and amount from the words the model cites raises accuracy from 49.0\% to 76.0\% (+27.0 points, 95\% CI [22.0, 32.3]), and the verifier cuts silent errors from 148 to 4--11 of 300. The local system still trails Gemini~3.8~Flash by 19.3 points [14.3, 24.7] on actions and 18.0 points [13.1, 23.2] on blind-graded notes answers, so neither meets our 5-point target. On an iPhone~16~Pro the pipeline runs with outputs identical to the Mac, in 3.0--3.8\,s per answer and about 3.0\,GB of memory.
 \end{abstract}
 
 %=====================================================================
@@ -38,7 +38,7 @@ Assistants that schedule from a text message or answer ``what's the wifi passwor
 
 We study two tasks. \textbf{Actions} turns one message into an event, a reminder or an expense, returns \texttt{none} when nothing needs doing, or asks a clarifying question when the date, time or amount is missing or ambiguous. \textbf{Notes QA} answers a question from the user's notes, citing the note and a verbatim quote, or says ``the notes don't say''. One written conventions document defines dates, defaults and scoring for both the system and the graders.
 
-Our contributions are: (1) a configuration ladder that measures what each component is worth, evaluated once on a frozen, hash-checked test set with real messages and notes from the team; (2) \emph{C3+code}, where the model chooses the action and cites its source words but code computes every value, which recovers most of the action gap; (3) an iPhone app whose outputs are identical to the Mac harness, with latency, memory and thermal measurements under a written protocol; and (4) a failure analysis showing where the remaining gap comes from.
+Our contributions are: (1) a configuration ladder that measures what each component is worth, evaluated once on a frozen, hash-checked test set that includes messages and notes contributed by the team; (2) \emph{C3+code}, where the model chooses the action and cites its source words but code computes every value, which recovers most of the action gap; (3) an iPhone app whose outputs are identical to the Mac harness, with latency, memory and thermal measurements under a written protocol; and (4) a failure analysis showing where the remaining gap comes from.
 
 %=====================================================================
 \section{System design}
@@ -60,9 +60,54 @@ Two recovery strategies were evaluated as ablations, not ladder steps: one \emph
 
 %=====================================================================
 \section{Experimental setup}
-\textbf{Data.} Each task has a 60-item development set for tuning. The test set was labelled under the conventions and frozen on 29 November 2026 with a SHA-256 over every file. Actions: 300 items, 224 synthetic and 76 real messages from the three team members, anonymized by a script that refuses to write while it finds phone numbers, emails, addresses or listed names; 212 items are events and reminders (including their clarify items). Notes: 164 questions, 100 over a 322-note synthetic corpus and 64 over each member's own notes.
+\textbf{Data.} Each task has a 60-item development set, used to write the prompts, design the verifier and choose thresholds. A score on it cannot support a claim about unseen messages, so we built a separate test set, about five times larger for actions and almost three times larger for notes, and froze it on 29 November 2026 before any configuration ran on it. The people who tune prompts, verifiers and thresholds did not see test items or labels before the freeze.
 
-\textbf{Protocol.} Prompts, grammars, verifier policies, thresholds and scoring code were frozen with the test set. Every configuration ran on the test set exactly once, chosen and declared before any test result was seen; the hash was checked before and after each run. Slices are reported separately: real vs synthetic, \texttt{unstated\_rule} (answers depending on a rule the prompt does not state), \texttt{dev\_duplicate} and \texttt{out\_of\_scope}.
+\emph{Actions: 300 messages} (Table~\ref{tab:data}). 224 are synthetic and 76 form the \texttt{real} slice: 50 contributed by two team members (25 each) from their own messages, anonymized by a script that refuses to write while it finds phone numbers, emails, addresses or listed names, and 26 drafted for the test by the third member, each marked as drafted. The real slice is therefore mixed and should not be read as 76 messages collected in the wild. About a quarter of the items (74) have a clarifying question as the correct answer and 27 need no action, so a system that always acts is penalised on both. The set stresses date arithmetic: 32 items fall at month or year ends, 20 around the daylight-saving change of 14 March 2027, and 21 state a duration. Every item stores its own reference time and zone.
+
+\emph{Notes: 164 questions.} 100 are synthetic, over one corpus of 322 notes. The other 64 form three per-member groups, each with its own corpus: two members' own notes (24 questions over 22 notes; 19 over 25) and one drafted group (21 over 20). The groups are kept apart because personal notes contradict each other across people (different leases, flights, card numbers). Each question type targets a different failure: paraphrases test retrieval, two-note and conflicting-note questions test whether the model combines evidence, and near-miss questions, where a similar note exists, test whether it says the notes do not contain the answer.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Test-set composition. Left: actions by gold action. Right: notes by question type.}
+\label{tab:data}
+\begin{minipage}[t]{0.47\linewidth}\centering
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+\textbf{Gold action} & \textbf{Synth.} & \textbf{Real slice} & \textbf{All} \\
+\midrule
+Event & 77 & 23 & 100 \\
+Reminder & 39 & 7 & 46 \\
+Expense & 41 & 12 & 53 \\
+Clarify & 49 & 25 & 74 \\
+None & 18 & 9 & 27 \\
+\midrule
+Total & 224 & 76 & 300 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.5\linewidth}\centering
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+\textbf{Question type} & \textbf{Synth.} & \textbf{Per-member} & \textbf{All} \\
+\midrule
+Lookup & 20 & 17 & 37 \\
+Paraphrase & 17 & 10 & 27 \\
+Number format & 10 & 6 & 16 \\
+Two notes needed & 13 & 6 & 19 \\
+Conflicting notes & 10 & 6 & 16 \\
+Partly answerable & 10 & 7 & 17 \\
+Unanswerable & 20 & 12 & 32 \\
+\midrule
+Total & 100 & 64 & 164 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+
+\emph{Drafting and labelling.} The synthetic items, the synthetic notes corpus and the drafted per-member items were written mostly as scripts that record each label next to its item. Labels follow \texttt{conventions.md} as it stood at the freeze, not the output of our code; disputed calls were decided from the written text. The data validator ran only in review mode, listing every disagreement between a label and the date resolver for a decision from the conventions; no label was changed to match it. Five calendar items still differ from the resolver because the written rule says otherwise, so they count against the code. Items too close to a development item were reworded, and two contributed messages identical to one are tagged \texttt{dev\_duplicate}. Five items were dropped before the freeze: two with a time contradicting its cue word, one dotted date with no year, and two ordinary events to reach 300.
+
+\textbf{Protocol.} Prompts, grammars, verifier policies, thresholds and scoring code were frozen with the test set. Every configuration ran on the test set exactly once, chosen and declared before any test result was seen; the hash was checked before and after each run. Slices are reported separately: the \texttt{real} slice vs synthetic; \texttt{unstated\_rule} (12 items whose answer depends on a rule about which action to take that the prompt does not state; a prompt stating these rules scored worse on dev and was rejected); \texttt{dev\_duplicate} (2); \texttt{out\_of\_scope} (1); and the 17 partly answerable notes questions, whose maximum score is 1.
 
 \textbf{Metrics.} An action is correct only if the action type, date, start time and duration (or amount and currency) match exactly and the title contains the annotated key terms and no invented entity; a clarify item is correct only if the system asks about a missing field. A \emph{silent error} is a wrong action taken without asking, the costliest failure for an assistant that writes to a calendar. Notes answers are scored on a 0--2 rubric, reported as \% of the maximum. Answers were scored 0--2 blind to system name. 94 of the 470 unique answers received a second score (Cohen's $\kappa = 0.861$), and a third grader settled the disagreements. Partly answerable questions score at most 1, as the dev data README specifies. As a secondary, automatic number we also report a \emph{proxy}: every key fact present, or abstention on an unanswerable question. Gaps to the cloud are paired bootstrap 95\% confidence intervals; our target was a gap of at most 5 points.
 
@@ -74,7 +119,7 @@ Two recovery strategies were evaluated as ablations, not ladder steps: one \emph
 \begin{table}[h]
 \centering
 \small
-\caption{Actions on the frozen test set (300 items; 212 events and reminders; 76 real). Accuracy in \%. Gap: cloud minus local, all actions, paired bootstrap 95\% CI.}
+\caption{Actions on the frozen test set (300 items; 212 events and reminders; 76 in the \texttt{real} slice). Accuracy in \%. Gap: cloud minus local, all actions, paired bootstrap 95\% CI.}
 \label{tab:actions}
 \begin{tabular}{@{}l c c c c c c@{}}
 \toprule
@@ -97,7 +142,7 @@ Gemini 3.8 Flash & 95.3 & 93.9 & 92.1 & 96.4 & 7 & -- \\
 
 Table~\ref{tab:actions} gives the ladder. The grammar makes almost every output valid (245 $\rightarrow$ 297 of 300) but fixes no reasoning: silent errors stay at 148. The verifier catches nearly all of them (precision 0.91, recall 0.97), cutting silent errors to 4 and raising accuracy by 9.7 points [5.0, 14.3], but mostly by turning wrong actions into questions. Letting code compute the values is the largest single gain, +27.0 points over C3 [22.0, 32.3]; the gap to Gemini falls from 46.3 to 19.3 points. It is still outside our 5-point margin. Gemini cost \$0.27 for all 300 items.
 
-The B0 fallback reaches the same overall accuracy as C3+code (difference $-0.3$ [$-4.0$, 3.3]) but is 6.6 points worse on real messages, where hand-written rules generalize less well. B0 alone scores 83.3\%, 7.3 points [2.0, 12.7] above C3+code; we discuss why in Section~\ref{sec:limits}.
+The B0 fallback reaches the same overall accuracy as C3+code (difference $-0.3$ [$-4.0$, 3.3]) but is 6.6 points worse on the \texttt{real} slice, where hand-written rules generalize less well. B0 alone scores 83.3\%, 7.3 points [2.0, 12.7] above C3+code; we discuss why in Section~\ref{sec:limits}.
 
 \subsection{Notes}
 \begin{table}[h]
@@ -168,12 +213,14 @@ Every change was made on dev data for a measured reason and logged in the projec
 \section{Limitations}
 \label{sec:limits}
 \begin{itemize}
-  \item \textbf{B0 is not a neutral baseline.} One team member wrote B0's rules, the resolver that C3+code uses, and the conventions the labels follow, so the test labels partly encode the same rules; B0 scored 100\% on dev for this reason. The same member also contributed 25 of the 76 real messages. On the real messages as a whole, B0 (73.7\%) is level with C3+code (72.4\%).
-  \item \textbf{Small slices.} \texttt{unstated\_rule} has 12 items, \texttt{dev\_duplicate} 2 and \texttt{out\_of\_scope} 1; their accuracies are not reliable.
+  \item \textbf{Mostly drafted data.} Most items were drafted rather than collected, and are cleaner and more regular than real messages; 26 of the 76 items in the \texttt{real} slice and one of the three per-member notes groups are drafted too. Contributed data comes from two graduate students in New York.
+  \item \textbf{Coverage.} Synthetic items leave out, among others: AM/PM that contradicts a cue word, reminders set in minutes or hours, typos in date words, ``by'' and ``before'' deadlines, amounts that need arithmetic, recurrence, cancelling and rescheduling, several actions in one message, time-zone words, all-day and multi-day events, and non-English messages. Contributed messages were never filtered.
+  \item \textbf{Rules, labels and B0 share an origin.} The written conventions and the rule-based baseline B0 share an origin, which favours B0, especially on synthetic items (B0 scored 100\% on dev). Its score should not be read as what an independent rule system would achieve; on the \texttt{real} slice B0 (73.7\%) is level with C3+code (72.4\%).
+  \item \textbf{One labeller.} One person wrote most of the test conventions and decided the labels, so the labels reflect one reading of the rules; the same person was the first notes grader, so grades are not independent of the labels.
   \item \textbf{One device and one run.} Phone numbers come from one iPhone~16~Pro; we did not test the iPhone~17~Pro or 17~Pro~Max. Battery is read in 5\% steps, and we did not profile energy with Instruments. Each configuration ran once; greedy decoding makes the local runs deterministic, but the cloud model's are not.
   \item \textbf{Not measured.} We did not confirm privacy with the App Privacy Report or a packet capture, and did not try a 2K context. Memory briefly peaks at 3.34--3.36\,GB at the start of a run, above the 3.0\,GB target.
   \item \textbf{Grading.} Partly answerable questions score at most 1 even when the answer gives the supported part and says the rest is missing, as the dev data README specifies. Answers were scored 0--2 blind to system name. 94 of the 470 unique answers received a second score (Cohen's $\kappa = 0.861$), and a third grader settled the disagreements. Proxy scores are automatic and can miss correct paraphrases.
-  \item \textbf{Real data is from three people}, all graduate students in New York.
+  \item \textbf{Size.} \texttt{unstated\_rule} has 12 items, \texttt{dev\_duplicate} 2 and \texttt{out\_of\_scope} 1, and only 16 notes questions have conflicting notes; these slices support no firm conclusion.
 \end{itemize}
 
 %=====================================================================
