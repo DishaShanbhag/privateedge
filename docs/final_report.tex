@@ -4,7 +4,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[hidelinks]{hyperref}
-\usepackage{url}
+\usepackage{xurl}
 \usepackage{booktabs}
 \usepackage{amsfonts}
 \usepackage{nicefrac}
@@ -190,7 +190,7 @@ Retrieval hit@3 & 0.95 & 0.95 & 0.95 & 0.98 & 0.98 & 0.98 \\
 \bottomrule
 \end{tabular}
 \end{table}
-On notes (Table~\ref{tab:notes}), only the grammar helps: +13.1 points [7.9, 18.9] on the rubric, because without it the model's ``the notes don't say'' usually breaks the output format (proxy on unanswerable questions: 6.2\% $\rightarrow$ 75.0\%). Hybrid retrieval adds 0.0 [$-4.3$, 4.3] and the verifier $-1.2$ [$-4.0$, 1.5]. Retrieval is not the bottleneck: a supporting note is in the top three for 95--98\% of answerable questions, so the remaining errors are the model's. Given the same retrieved notes, Gemini leads C2 by 18.0 points [13.1, 23.2] and C3 by 19.2 [14.0, 24.4]. On partly answerable questions (slice maximum 50\%), C2 reaches 32.4 and Gemini 50.0. Answers were scored 0--2 blind to system name. 94 of the 470 unique answers received a second score (Cohen's $\kappa = 0.861$), and a third grader settled the disagreements.
+On notes (Table~\ref{tab:notes}), only the grammar helps: +13.1 points [7.9, 18.9] on the rubric, because without it the model's ``the notes don't say'' usually breaks the output format (proxy on unanswerable questions: 6.2\% $\rightarrow$ 75.0\%). Hybrid retrieval adds 0.0 [$-4.3$, 4.3] and the verifier $-1.2$ [$-4.0$, 1.5]. Retrieval is not the bottleneck: a supporting note is in the top three for 95--98\% of answerable questions, so the remaining errors are the model's. Given the same retrieved notes, Gemini leads C2 by 18.0 points [13.1, 23.2] and C3 by 19.2 [14.0, 24.4]. On partly answerable questions (slice maximum 50\%), C2 reaches 32.4 and Gemini 50.0.
 
 \subsection{On the phone}
 \begin{table}[h]
@@ -205,7 +205,7 @@ On notes (Table~\ref{tab:notes}), only the grammar helps: +13.1 points [7.9, 18.
 Actions, first token (median) & 4.81\,s & 0.10--0.15\,s & $<$ 1\,s: met \\
 Actions, full answer (median) & 7.7\,s & 3.1--3.8\,s & $<$ 3\,s: missed, decoding-bound \\
 Notes, first token / answer (median) & 1.38 / 5.3\,s & 0.50 / 3.0\,s & $<$ 1.5 / 6\,s: met \\
-Decoding speed & 13.7 tok/s & 21 tok/s & \\
+Decoding speed & 13.7 tok/s & 21 tok/s & -- \\
 Minute 10 / minute 1 decoding & -- & 1.04 sustained, 0.83 stress & $\geq$ 0.60: met; stress reached \emph{serious} at 37\,s \\
 Peak memory (steady) & 3.01--3.04\,GB & 3.00--3.02\,GB & $\leq$ 3.0\,GB: at the limit; 3.34--3.36\,GB for 0.15\,s at the start of a run \\
 Battery & -- & 5\% per 30 sustained requests & coarse (5\% steps) \\
@@ -263,7 +263,7 @@ Every change was made on dev data for a measured reason and logged in the projec
   \item \textbf{One labeller.} One person wrote most of the test conventions and decided the labels, so the labels reflect one reading of the rules; the same person was the first notes grader, so grades are not independent of the labels.
   \item \textbf{One device and one run.} Phone numbers come from one iPhone~16~Pro; we did not test the iPhone~17~Pro or 17~Pro~Max. Battery is read in 5\% steps, and we did not profile energy with Instruments. Each configuration ran once. Even with greedy decoding the local runs are not bit-for-bit deterministic: GPU arithmetic can break near-ties between tokens (one of 60 notes dev items differed across runs), and the cloud model is not deterministic either.
   \item \textbf{Not measured.} We did not confirm privacy with the App Privacy Report or a packet capture, and did not try a 2K context. Memory briefly peaks at 3.34--3.36\,GB at the start of a run, above the 3.0\,GB target.
-  \item \textbf{Grading.} Partly answerable questions score at most 1 even when the answer gives the supported part and says the rest is missing, as the dev data README specifies. Answers were scored 0--2 blind to system name. 94 of the 470 unique answers received a second score (Cohen's $\kappa = 0.861$), and a third grader settled the disagreements. Proxy scores are automatic and can miss correct paraphrases.
+  \item \textbf{Grading.} Partly answerable questions score at most 1 even when the answer gives the supported part and says the rest is missing, as the dev data README specifies. Proxy scores are automatic and can miss correct paraphrases.
   \item \textbf{Size.} \texttt{unstated\_rule} has 12 items, \texttt{dev\_duplicate} 2 and \texttt{out\_of\_scope} 1, and only 16 notes questions have conflicting notes; these slices support no firm conclusion.
 \end{itemize}
 
@@ -274,7 +274,7 @@ A 3B model on a phone is not yet as good as a cloud model on these tasks: 19.3 p
 \textbf{Future work.} (1) \emph{Fewer unneeded questions:} decide in code, from the whole message, whether a date, time or amount is really missing before asking, and tune that rule on new development data. (2) \emph{Conflicting and missing notes:} retrieve every note that mentions the asked-about entity and check in code that all differing values are reported, and train the abstention on more near-miss questions. (3) \emph{Faster decoding:} full action answers are decoding-bound; a small draft model for speculative decoding, or a newer phone with more memory for a larger model, are the next steps. (4) \emph{Private escalation:} keep the local model as the default and ask the user before sending a hard case to the cloud. (5) \emph{Stronger evaluation:} a fresh test set with more real messages and independent labellers, a packet capture and App Privacy Report to confirm that no data leaves the phone, and an energy profile.
 
 \begin{thebibliography}{9}
-\small
+\small\raggedright
 \bibitem{llama32} Meta AI. Llama 3.2: Lightweight and multimodal models. 2024.
 \bibitem{llamacpp} G. Gerganov et al. llama.cpp. \url{https://github.com/ggml-org/llama.cpp}.
 \bibitem{bge} S. Xiao, Z. Liu, P. Zhang, N. Muennighoff. C-Pack: Packaged resources to advance general Chinese embedding. arXiv:2309.07597, 2023.
