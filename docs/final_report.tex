@@ -235,6 +235,24 @@ Every change was made on dev data for a measured reason and logged in the projec
 \end{itemize}
 
 %=====================================================================
+\section{Trade-offs and lessons learned}
+\textbf{Trade-offs.}
+\begin{itemize}
+  \item \emph{Privacy against quality.} Keeping data on the phone costs 19.3 points on actions and 18.0 on notes against Gemini. Running Gemini cost \$0.27 for 300 actions and \$0.10 for 164 notes questions; the local system costs nothing per request but needs about 3.0\,GB of the phone's memory and 3--4\,s per answer.
+  \item \emph{Correct answers against silent errors.} The verifier cuts silent errors from 148 to 4 but mostly by asking, so many clear messages get a question. C3+code accepts 7 more silent errors (11) for 81 more correct answers. For a calendar, a question is cheap and a wrong entry is costly, so we prefer the cautious side.
+  \item \emph{Speed against accuracy.} The compact output format cut generation time on the Mac by 31\% but lost about 5 points on dev (75.0\% against 76.0\% on test); we kept the full format. Prefix reuse is free in accuracy but must be rebuilt when the date in the prompt changes.
+  \item \emph{Rules against learned behaviour.} The B0 fallback matches C3+code overall but is 6.6 points worse on the \texttt{real} slice: hand-written rules fit the data they were written from. A repair retry recovers 8.3 points over C3 at the cost of a second generation on every failed item.
+\end{itemize}
+\textbf{Lessons learned.}
+\begin{itemize}
+  \item \emph{Do not ask a small model to do arithmetic.} The largest gain (+27.0 points) came from moving dates, times and amounts into code, not from a better prompt or more retrieval.
+  \item \emph{Valid is not correct.} The grammar made 297 of 300 outputs parse, yet silent errors stayed at 148; a format guarantee must be paired with a check of the content.
+  \item \emph{Measure a component before improving it.} Retrieval already found a supporting note for 95--98\% of questions, so hybrid retrieval could not help; the remaining errors were the model's.
+  \item \emph{Dev results flatter.} C3+code fell from 88.3\% on dev to 76.0\% on test. Freezing the test set, hashing it and running each configuration once kept us from tuning to it.
+  \item \emph{Check the whole pipeline, not just the model.} The official chat template wrote the machine's date into every prompt; rendering the prompt ourselves raised every action configuration by about 3 points on dev. Comparing phone and Mac outputs request by request is what made it valid to tune on the Mac and measure speed on the phone.
+\end{itemize}
+
+%=====================================================================
 \section{Limitations}
 \label{sec:limits}
 \begin{itemize}
@@ -249,8 +267,10 @@ Every change was made on dev data for a measured reason and logged in the projec
 \end{itemize}
 
 %=====================================================================
-\section{Conclusion}
-A 3B model on a phone is not yet as good as a cloud model on these tasks: 19.3 points behind on actions and 18.0 on notes, outside our 5-point target. System design recovers a large part of the action gap: grammar makes outputs valid, a code verifier nearly eliminates silent errors, and moving arithmetic from the model to code adds 27 points. On notes only the grammar helps (+13.1); retrieval was already good enough, and the verifier cannot add what an answer leaves out. What remains in actions is mostly over-caution; in notes the loss is spread across question types, with unanswerable questions (14 of the 59 rubric points by which Gemini leads C2) and conflicting notes (13) the largest. These are targets for future work, to be measured on a fresh test set. The system runs privately on an iPhone, matching the Mac's outputs on 170 development requests, first tokens in 0.1--0.5\,s and full answers in about 3--4\,s.
+\section{Conclusion and future work}
+A 3B model on a phone is not yet as good as a cloud model on these tasks: 19.3 points behind on actions and 18.0 on notes, outside our 5-point target. System design recovers a large part of the action gap: grammar makes outputs valid, a code verifier nearly eliminates silent errors, and moving arithmetic from the model to code adds 27 points. On notes only the grammar helps (+13.1); retrieval was already good enough, and the verifier cannot add what an answer leaves out. What remains in actions is mostly over-caution; in notes the loss is spread across question types, with unanswerable questions (14 of the 59 rubric points by which Gemini leads C2) and conflicting notes (13) the largest. The system runs privately on an iPhone, matching the Mac's outputs on 170 development requests, first tokens in 0.1--0.5\,s and full answers in about 3--4\,s.
+
+\textbf{Future work.} (1) \emph{Fewer unneeded questions:} decide in code, from the whole message, whether a date, time or amount is really missing before asking, and tune that rule on new development data. (2) \emph{Conflicting and missing notes:} retrieve every note that mentions the asked-about entity and check in code that all differing values are reported, and train the abstention on more near-miss questions. (3) \emph{Faster decoding:} full action answers are decoding-bound; a small draft model for speculative decoding, or a newer phone with more memory for a larger model, are the next steps. (4) \emph{Private escalation:} keep the local model as the default and ask the user before sending a hard case to the cloud. (5) \emph{Stronger evaluation:} a fresh test set with more real messages and independent labellers, a packet capture and App Privacy Report to confirm that no data leaves the phone, and an energy profile.
 
 \begin{thebibliography}{9}
 \small
