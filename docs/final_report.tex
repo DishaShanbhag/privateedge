@@ -29,7 +29,7 @@
 \maketitle
 
 \begin{abstract}
-Personal-assistant tasks read private data: messages, notes, calendars. We ask how much quality a 3B-parameter model running entirely on an iPhone loses against a cloud model on two such tasks, and how much of that loss system design can recover. The tasks are \emph{message $\rightarrow$ structured action} (event, reminder, expense, \texttt{none}, or a clarifying question) and \emph{notes question answering} with verbatim citations. We build a ladder of configurations, each adding one component (prompt, grammar-constrained decoding, hybrid retrieval, a code verifier, code-computed values) and evaluate each once on a frozen test set that includes the team's own anonymized messages and notes. On actions, letting code compute every date, time and amount from the words the model cites raises accuracy from 49.0\% to 76.0\% (+27.0 points, 95\% CI [22.0, 32.3]), and the verifier cuts silent errors from 148 to 4--11 of 300. The local system still trails Gemini~3.8~Flash by 19.3 points [14.3, 24.7] on actions and 12.8 points [4.9, 20.7] on notes, so neither meets our 5-point target. On an iPhone~16~Pro the pipeline runs with outputs identical to the Mac, in 3.0--3.8\,s per answer and about 3.0\,GB of memory.
+Personal-assistant tasks read private data: messages, notes, calendars. We ask how much quality a 3B-parameter model running entirely on an iPhone loses against a cloud model on two such tasks, and how much of that loss system design can recover. The tasks are \emph{message $\rightarrow$ structured action} (event, reminder, expense, \texttt{none}, or a clarifying question) and \emph{notes question answering} with verbatim citations. We build a ladder of configurations, each adding one component (prompt, grammar-constrained decoding, hybrid retrieval, a code verifier, code-computed values) and evaluate each once on a frozen test set that includes the team's own anonymized messages and notes. On actions, letting code compute every date, time and amount from the words the model cites raises accuracy from 49.0\% to 76.0\% (+27.0 points, 95\% CI [22.0, 32.3]), and the verifier cuts silent errors from 148 to 4--11 of 300. The local system still trails Gemini~3.8~Flash by 19.3 points [14.3, 24.7] on actions and 18.0 points [13.1, 23.2] on blind-graded notes answers, so neither meets our 5-point target. On an iPhone~16~Pro the pipeline runs with outputs identical to the Mac, in 3.0--3.8\,s per answer and about 3.0\,GB of memory.
 \end{abstract}
 
 %=====================================================================
@@ -56,15 +56,15 @@ Two recovery strategies were evaluated as ablations, not ladder steps: one \emph
 
 \textbf{Cloud baseline.} Gemini~3.8~Flash (thinking level low) receives the same prompt and output schema as C1, and for notes the same three retrieved notes as C2, so the comparison varies only the model.
 
-\textbf{On the phone.} One SwiftUI app holds both tasks, voice input (Apple's on-device speech recognition only) and the measurement runs. We tune on a Mac and measure on the phone, which is valid only if both produce the same output. Both use the same model file, llama.cpp commit and greedy settings, and the resolver and verifier are ported to Swift. The Swift port agrees with Python on all 19,352 parity rows, and the phone's raw outputs match the Mac's on 170 of 170 device requests. Two engine changes cut latency without changing any output: the processed prompt prefix (instructions and header, 659 of 703 tokens) is reused between requests, and the grammar is checked lazily, testing the most likely token first~\cite{xgrammar} (1.32$\times$ decoding on the Mac, outputs identical).
+\textbf{On the phone.} One SwiftUI app holds both tasks, voice input (Apple's on-device speech recognition only) and the measurement runs. We tune on a Mac and measure on the phone, which is valid only if both produce the same output. Both use the same model file, llama.cpp commit and greedy settings, and the resolver and verifier are ported to Swift. The Swift port agrees with Python on all 19,352 parity rows, and the phone's raw outputs match the Mac's on 170 of 170 device requests. Two engine changes cut latency without changing any output: the processed prompt prefix (instructions and header, 659 of 703 tokens) is reused between requests, and the grammar is checked lazily, testing the most likely token first~\cite{xgrammar} (1.32$\times$ decoding on the Mac). With both changes, outputs matched the previous engine on 60 of 60 calendar and 59 of 60 notes dev items on the Mac (one near-tie), and the Mac's outputs on 170 of 170 phone requests.
 
 %=====================================================================
 \section{Experimental setup}
-\textbf{Data.} Each task has a 60-item development set for tuning. The test set was written by a team member who did not tune the system, labelled under the conventions, and frozen on 29 November 2026 with a SHA-256 over every file. Actions: 300 items, 224 synthetic and 76 real messages from the three team members, anonymized by a script that refuses to write while it finds phone numbers, emails, addresses or listed names; 212 items are events and reminders (including their clarify items). Notes: 164 questions, 100 over a 322-note synthetic corpus and 64 over each member's own notes. \todo{Ananya: one or two sentences on how the synthetic items were written and checked.}
+\textbf{Data.} Each task has a 60-item development set for tuning. The synthetic test items were written by a team member who did not tune the system; all items were labelled under the conventions and frozen on 29 November 2026 with a SHA-256 over every file. Actions: 300 items, 224 synthetic and 76 real messages from the three team members, anonymized by a script that refuses to write while it finds phone numbers, emails, addresses or listed names; 212 items are events and reminders (including their clarify items). Notes: 164 questions, 100 over a 322-note synthetic corpus and 64 over each member's own notes. \todo{Ananya: one or two sentences on how the synthetic items were written and checked.}
 
 \textbf{Protocol.} Prompts, grammars, verifier policies, thresholds and scoring code were frozen with the test set. Every configuration ran on the test set exactly once, chosen and declared before any test result was seen; the hash was checked before and after each run. Slices are reported separately: real vs synthetic, \texttt{unstated\_rule} (answers depending on a rule the prompt does not state), \texttt{dev\_duplicate} and \texttt{out\_of\_scope}.
 
-\textbf{Metrics.} An action is correct only if the action type, date, start time and duration (or amount and currency) match exactly and the title contains the annotated key terms and no invented entity; a clarify item is correct only if the system asks about a missing field. A \emph{silent error} is a wrong action taken without asking, the costliest failure for an assistant that writes to a calendar. Notes answers are scored automatically (\emph{proxy}: every key fact present, or abstention on an unanswerable question) and by blind human grading on a 0--2 rubric, 20\% double-graded, with a third member adjudicating. Gaps to the cloud are paired bootstrap 95\% confidence intervals; our target was a gap of at most 5 points.
+\textbf{Metrics.} An action is correct only if the action type, date, start time and duration (or amount and currency) match exactly and the title contains the annotated key terms and no invented entity; a clarify item is correct only if the system asks about a missing field. A \emph{silent error} is a wrong action taken without asking, the costliest failure for an assistant that writes to a calendar. Notes answers are scored on a 0--2 rubric, reported as \% of the maximum. Answers were scored 0--2 blind to system name. 94 of the 470 unique answers received a second score (Cohen's $\kappa = 0.861$), and a third grader settled the disagreements. Partly answerable questions score at most 1, as the dev data README specifies. As a secondary, automatic number we also report a \emph{proxy}: every key fact present, or abstention on an unanswerable question. Gaps to the cloud are paired bootstrap 95\% confidence intervals; our target was a gap of at most 5 points.
 
 \textbf{Devices.} Accuracy is measured with the Mac harness; the phone reproduces its outputs exactly. Latency, memory and heat are measured on an iPhone~16~Pro (Release build, all layers on the GPU, weights in memory), using dev items only: a 20-item gate, a sustained run (30 requests, one every 20\,s) and a 10-minute back-to-back stress run, unplugged, after a restart, from 80--85\% battery.
 
@@ -103,23 +103,23 @@ The B0 fallback reaches the same overall accuracy as C3+code (difference $-0.3$ 
 \begin{table}[h]
 \centering
 \small
-\caption{Notes on the frozen test set (164 questions). Proxy correctness in \%; hit@3 is the share of answerable questions with a supporting note in the top 3.}
+\caption{Notes on the frozen test set (164 questions). Headline: blind 0--2 rubric, \% of maximum. Secondary rows: automatic proxy correctness in \%; hit@3 is the share of answerable questions with a supporting note in the top 3.}
 \label{tab:notes}
 \begin{tabular}{@{}l c c c c c c@{}}
 \toprule
 & \textbf{B0} & \textbf{C0} & \textbf{C1} & \textbf{C2} & \textbf{C3} & \textbf{Gemini} \\
 \midrule
-All (164) & 38.4 & 53.7 & 61.6 & \textbf{64.6} & 61.0 & 77.4 \\
+\textbf{Rubric, \% of max} & 42.4 & 56.4 & \textbf{69.5} & \textbf{69.5} & 68.3 & 87.5 \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Proxy (secondary)}} \\
+All (164) & 38.4 & 53.7 & 61.6 & 64.6 & 61.0 & 77.4 \\
 Real (64) & 48.4 & 57.8 & 64.1 & 68.8 & 64.1 & 75.0 \\
 Unanswerable (32) & 31.2 & 6.2 & 75.0 & 71.9 & 78.1 & 93.8 \\
-Conflicting notes (16) & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 68.8 \\
 Retrieval hit@3 & 0.95 & 0.95 & 0.95 & 0.98 & 0.98 & 0.98 \\
-\midrule
-0--2 rubric (mean) & \todo{Yash} & & & & & \\
 \bottomrule
 \end{tabular}
 \end{table}
-On notes (Table~\ref{tab:notes}), the grammar fixes abstention: without it, the model's ``the notes don't say'' usually breaks the output format (unanswerable 6.2\% $\rightarrow$ 75.0\%). Hybrid retrieval adds 3 points; with the right note in the top three for 98\% of answerable questions, the remaining errors are the model's, not retrieval's. The gap to Gemini, given the same retrieved notes, is 12.8 points [4.9, 20.7] for C2 and 16.5 [8.5, 24.4] for C3. The notes verifier again lowers accuracy, as it did on dev. Human grading: the two graders agreed with Cohen's $\kappa = 0.861$ (quadratic 0.939) on 94 double-graded rows, above our 0.7 target; partly answerable questions score at most 1, as the conventions specify. \todo{Yash: rubric means and gaps once adjudication is in.}
+On notes (Table~\ref{tab:notes}), only the grammar helps: +13.1 points [7.9, 18.9] on the rubric, because without it the model's ``the notes don't say'' usually breaks the output format (proxy on unanswerable questions: 6.2\% $\rightarrow$ 75.0\%). Hybrid retrieval adds 0.0 [$-4.3$, 4.3] and the verifier $-1.2$ [$-4.0$, 1.5]. Retrieval is not the bottleneck: a supporting note is in the top three for 95--98\% of answerable questions, so the remaining errors are the model's. Given the same retrieved notes, Gemini leads C2 by 18.0 points [13.1, 23.2] and C3 by 19.2 [14.0, 24.4]. On partly answerable questions (slice maximum 50\%), C2 reaches 32.4 and Gemini 50.0. Answers were scored 0--2 blind to system name. 94 of the 470 unique answers received a second score (Cohen's $\kappa = 0.861$), and a third grader settled the disagreements.
 
 \subsection{On the phone}
 \begin{table}[h]
@@ -136,12 +136,12 @@ Actions, full answer (median) & 7.7\,s & 3.1--3.8\,s & $<$ 3\,s: missed, decodin
 Notes, first token / answer (median) & 1.38 / 5.3\,s & 0.50 / 3.0\,s & $<$ 1.5 / 6\,s: met \\
 Decoding speed & 13.7 tok/s & 21 tok/s & \\
 Minute 10 / minute 1 decoding & -- & 1.04 sustained, 0.83 stress & $\geq$ 0.60: met; stress reached \emph{serious} at 37\,s \\
-Peak memory (steady) & 3.01--3.04\,GB & 3.00--3.02\,GB & $\leq$ 3.0\,GB: at the limit \\
+Peak memory (steady) & 3.01--3.04\,GB & 3.00--3.02\,GB & $\leq$ 3.0\,GB: at the limit; 3.34--3.36\,GB for 0.15\,s at the start of a run \\
 Battery & -- & 5\% per 30 sustained requests & coarse (5\% steps) \\
 \bottomrule
 \end{tabularx}
 \end{table}
-Reusing the prompt prefix removed almost all of the first-token time (Table~\ref{tab:phone}); the cache is invalidated only when the date in the prompt changes, once a day in real use. The full action answer still misses 3\,s because 60--70 output tokens at 21 tokens/s take about 3\,s. Under sustained use the phone stayed in the nominal thermal state and did not slow down; back-to-back it reached \emph{serious} within 37\,s and decoding fell by 17\%. Privacy: the app contains no network code. \todo{Yash: packet-capture result, if run.}
+Reusing the prompt prefix removed almost all of the first-token time (Table~\ref{tab:phone}); the cache is invalidated only when the date in the prompt changes, once a day in real use. The full action answer still misses 3\,s because 60--70 output tokens at 21 tokens/s take about 3\,s. Under sustained use the phone stayed in the nominal thermal state and did not slow down; back-to-back it reached \emph{serious} within 37\,s and decoding fell by 17\%. Privacy rests on design: the app contains no network code (not yet confirmed by traffic capture; Section~\ref{sec:limits}).
 
 %=====================================================================
 \section{Failure analysis}
@@ -149,7 +149,7 @@ Reusing the prompt prefix removed almost all of the first-token time (Table~\ref
 
 \textbf{After C3+code, the gap is mostly caution, not wrong answers.} Of C3+code's 72 errors, 34 are unneeded questions, 11 ask about the wrong field and 11 act on a message that needed a question. Wrong times, amounts or titles total 5, against Gemini's 3. The local system rarely writes a wrong entry; it asks too often. Its silent errors rise from 4 (C3) to 11 because code-computed values bypass the value check, a trade-off of 7 more silent errors for 81 more correct answers.
 
-\textbf{Conflicting notes are unsolved locally.} Every local configuration scores 0 of 16 on questions whose notes disagree (an old and an updated value), where the conventions require reporting both; Gemini gets 11 of 16. The local model picks one note, usually without saying another exists, and the verifier cannot detect a missing second value.
+\textbf{Conflicting notes are unsolved locally.} On the 16 questions whose notes disagree (an old and an updated value), where the conventions require reporting both, C2 never reports both sides; Gemini does on 13 of 16. The local model picks one note, usually without saying another exists, and the verifier cannot detect a missing second value.
 
 \textbf{Development results overstated the test.} C3+code scored 88.3\% on dev and 76.0\% on test; the gap to Gemini widened from 11.7 to 19.3 points. The dev set was small and written alongside the rules that compute the values.
 
@@ -161,23 +161,24 @@ Every change was made on dev data for a measured reason and logged in the projec
   \item \textbf{Verifier v1 $\rightarrow$ v2.} Ignoring cited words that are not in the message raised verifier precision from 0.74 to 0.93 at equal recall.
   \item \textbf{C3+code, v1 $\rightarrow$ v2.} Computing values in code took dev accuracy from 58.3\% to 80.0\%; reading the whole message when the cited words name no date took it to 88.3\%.
   \item \textbf{A fair cloud budget.} Gemini counts hidden reasoning toward the output cap; a separate 1{,}024-token thinking allowance fixed 5 truncated answers (91.7\% $\rightarrow$ 100\% on dev).
-  \item \textbf{Rejected changes.} A prompt with explicit action-boundary rules lowered C3 from 58.3\% to 53.3\% and Gemini to 98.3\% on dev; it was not adopted. A compact output format cut phone time by 31\% but cost 5 points; it was kept only as an ablation (75.0\% on test). Prompt-lookup speculative decoding~\cite{pld} gave no reliable speed-up and is off.
+  \item \textbf{Rejected changes.} A prompt with explicit action-boundary rules lowered C3 from 58.3\% to 53.3\% and Gemini to 98.3\% on dev; it was not adopted. A compact output format cut generation time on the Mac by 31\% but cost 5 points; it was kept only as an ablation (75.0\% on test). Prompt-lookup speculative decoding~\cite{pld} gave no reliable speed-up and is off.
 \end{itemize}
 
 %=====================================================================
 \section{Limitations}
 \label{sec:limits}
 \begin{itemize}
-  \item \textbf{B0 is not a neutral baseline.} One team member wrote B0's rules, the resolver that C3+code uses, and the conventions the labels follow, so the test labels partly encode the same rules; B0 scored 100\% on dev for this reason. On real messages, which the rules' author did not write, B0 (73.7\%) is level with C3+code (72.4\%).
+  \item \textbf{B0 is not a neutral baseline.} One team member wrote B0's rules, the resolver that C3+code uses, and the conventions the labels follow, so the test labels partly encode the same rules; B0 scored 100\% on dev for this reason. The same member also contributed 25 of the 76 real messages. On the real messages as a whole, B0 (73.7\%) is level with C3+code (72.4\%).
   \item \textbf{Small slices.} \texttt{unstated\_rule} has 12 items, \texttt{dev\_duplicate} 2 and \texttt{out\_of\_scope} 1; their accuracies are not reliable.
-  \item \textbf{One device and one run.} Phone numbers come from one iPhone~16~Pro, and battery is read in 5\% steps. Each configuration ran once; greedy decoding makes the local runs deterministic, but the cloud model's are not.
-  \item \textbf{Grading.} Partly answerable questions score at most 1 even when the answer gives the supported part and says the rest is missing, as the conventions specify. Proxy scores are automatic and can miss correct paraphrases.
+  \item \textbf{One device and one run.} Phone numbers come from one iPhone~16~Pro; we did not test the iPhone~17~Pro or 17~Pro~Max. Battery is read in 5\% steps, and we did not profile energy with Instruments. Each configuration ran once; greedy decoding makes the local runs deterministic, but the cloud model's are not.
+  \item \textbf{Not measured.} We did not confirm privacy with the App Privacy Report or a packet capture, and did not try a 2K context. Memory briefly peaks at 3.34--3.36\,GB at the start of a run, above the 3.0\,GB target.
+  \item \textbf{Grading.} Partly answerable questions score at most 1 even when the answer gives the supported part and says the rest is missing, as the dev data README specifies. Answers were scored 0--2 blind to system name. 94 of the 470 unique answers received a second score (Cohen's $\kappa = 0.861$), and a third grader settled the disagreements. Proxy scores are automatic and can miss correct paraphrases.
   \item \textbf{Real data is from three people}, all graduate students in New York.
 \end{itemize}
 
 %=====================================================================
 \section{Conclusion}
-A 3B model on a phone is not yet as good as a cloud model on these tasks: 19.3 points behind on actions and 12.8 on notes, outside our 5-point target. System design recovers a large part of the gap. Grammar makes outputs valid, a code verifier nearly eliminates silent errors, and moving arithmetic from the model to code adds 27 points. What remains is mostly over-caution in actions and conflicting notes in QA, both specific targets for future work, to be measured on a fresh test set. The system runs privately on an iPhone with answers identical to the Mac, first tokens in 0.1--0.5\,s and full answers in about 3--4\,s.
+A 3B model on a phone is not yet as good as a cloud model on these tasks: 19.3 points behind on actions and 18.0 on notes, outside our 5-point target. System design recovers a large part of the action gap: grammar makes outputs valid, a code verifier nearly eliminates silent errors, and moving arithmetic from the model to code adds 27 points. On notes only the grammar helps (+13.1); retrieval was already good enough, and the verifier cannot add what an answer leaves out. What remains is mostly over-caution in actions and conflicting notes in QA, both specific targets for future work, to be measured on a fresh test set. The system runs privately on an iPhone with answers identical to the Mac, first tokens in 0.1--0.5\,s and full answers in about 3--4\,s.
 
 \begin{thebibliography}{9}
 \small
